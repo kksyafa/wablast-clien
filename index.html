@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Broadcaster - Serverless & Aman</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PapaParse untuk Parsing CSV -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-emerald-600 text-white shadow-md py-4 px-6">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <svg class="w-8 h-8 fill-current" viewBox="0 0 24 24">
+                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.59-4.846c1.665.989 3.3 1.472 4.105 1.472 5.358 0 9.728-4.367 9.73-9.723.002-5.357-4.363-9.724-9.726-9.724-5.36 0-9.728 4.368-9.73 9.725-.001 2.1.561 4.15 1.624 5.99l-1.064 3.886 4.061-1.066zm12.524-7.162c-.226-.113-1.332-.657-1.54-.731-.207-.075-.359-.113-.51.113-.15.225-.584.731-.715.881-.132.15-.264.169-.49.056-.226-.113-.957-.353-1.822-1.125-.673-.6-1.127-1.341-1.259-1.566-.132-.225-.014-.347.099-.459.102-.101.226-.263.339-.395.113-.131.15-.225.226-.375.075-.15.038-.281-.019-.394-.056-.113-.51-1.229-.699-1.68-.183-.441-.365-.38-.51-.38-.131-.007-.282-.007-.433-.007-.152 0-.399.057-.608.282-.208.225-.796.777-.796 1.894 0 1.116.811 2.196.924 2.346.113.15 1.595 2.435 3.865 3.414.54.233.961.372 1.291.477.542.172 1.035.148 1.424.09.434-.064 1.332-.544 1.52-.1.188-.47.188-.872.131-.929-.056-.057-.207-.094-.433-.207z"/>
+                </svg>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">WA Blast Client</h1>
+                    <p class="text-xs text-emerald-100">100% Serverless, Aman & Berjalan di Browser Anda</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="downloadSampleCSV()" class="bg-emerald-700 hover:bg-emerald-800 transition px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Download Template CSV
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Side: Input & Settings -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+            
+            <!-- Card 1: Upload CSV -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                <h2 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                    <span class="bg-emerald-100 text-emerald-700 w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
+                    Upload Database CSV
+                </h2>
+                
+                <div id="dropzone" class="border-2 border-dashed border-slate-200 hover:border-emerald-500 rounded-xl p-6 text-center cursor-pointer transition bg-slate-50">
+                    <input type="file" id="csvFileInput" accept=".csv" class="hidden">
+                    <svg class="w-10 h-10 text-slate-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m-9 1V4a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg>
+                    <p class="text-sm font-medium text-slate-700" id="uploadStatus">Pilih file CSV atau seret ke sini</p>
+                    <p class="text-xs text-slate-400 mt-1">Pastikan baris pertama berisi nama kolom (Header)</p>
+                </div>
+                
+                <div id="mappingSection" class="mt-4 hidden animate-fade-in">
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Pilih Kolom Nomor WhatsApp:</label>
+                    <select id="phoneColumnSelect" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:border-emerald-500">
+                        <!-- Options filled via JS -->
+                    </select>
+                </div>
+            </div>
+
+            <!-- Card 2: Pengaturan & Format -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                <h2 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                    <span class="bg-emerald-100 text-emerald-700 w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
+                    Pengaturan & Keamanan Anti-Blokir
+                </h2>
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Kode Negara Default:</label>
+                        <input type="text" id="countryCodeInput" value="62" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:border-emerald-500 font-mono" placeholder="Contoh: 62">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Format Platform WA:</label>
+                        <select id="waPlatform" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm focus:outline-none focus:border-emerald-500">
+                            <option value="api">WA Web/Desktop (api.whatsapp.com)</option>
+                            <option value="wa.me">WA Ringkas (wa.me)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="p-3 bg-amber-50 border border-amber-100 rounded-lg">
+                    <label class="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" id="antiBanUniqueId" checked class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500">
+                        <div>
+                            <span class="text-sm font-semibold text-amber-800 block">Gunakan Kode Unik Anti-Spam</span>
+                            <span class="text-[10px] text-amber-600 leading-tight block mt-0.5">Menambahkan ID unik acak di akhir pesan agar sistem Meta tidak mendeteksi duplikasi teks massal.</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Card 3: Template Pesan -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex-grow">
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                        <span class="bg-emerald-100 text-emerald-700 w-6 h-6 rounded-full flex items-center justify-center text-xs">3</span>
+                        Template Pesan
+                    </h2>
+                </div>
+                
+                <div class="mb-2">
+                    <p class="text-xs text-slate-500 mb-2">Gunakan tag dinamis sesuai nama kolom CSV Anda dengan format kurung kurawal. Contoh tag yang tersedia:</p>
+                    <div id="dynamicTags" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 bg-slate-50 rounded-lg border border-slate-200">
+                        <span class="text-xs text-slate-400 italic">Unggah file CSV terlebih dahulu untuk melihat variabel dinamis...</span>
+                    </div>
+                </div>
+
+                <textarea id="messageTemplate" class="w-full h-48 bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm focus:outline-none focus:border-emerald-500 font-sans resize-none" placeholder="Ketik informasi/pengumuman Anda di sini...&#10;&#10;Contoh:&#10;Halo {Nama}, kami ingin menginformasikan bahwa sistem saat ini sedang dalam pemeliharaan rutin. Terima kasih atas pengertiannya!"></textarea>
+                
+                <div class="mt-2 flex justify-between items-center">
+                    <span class="text-xs text-slate-400" id="charCounter">0 Karakter</span>
+                    <button onclick="insertTag('Nama')" id="btnQuickNama" class="hidden text-xs text-emerald-600 font-semibold hover:underline">+ Sisipkan {Nama}</button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Side: Preview & Controls -->
+        <div class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- Live Preview -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                <h2 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                    <span class="bg-emerald-100 text-emerald-700 w-6 h-6 rounded-full flex items-center justify-center text-xs">4</span>
+                    Live Preview (Draf Terpilih)
+                </h2>
+                
+                <div class="bg-[#efeae2] rounded-xl p-4 border border-slate-200 relative overflow-hidden max-h-60 overflow-y-auto">
+                    <!-- WhatsApp Chat Style -->
+                    <div class="bg-white rounded-lg p-3 shadow-sm max-w-[85%] ml-2 relative text-sm text-slate-800 whitespace-pre-wrap" id="previewContainer">Masukkan draf pesan atau unggah data untuk melihat preview live.</div>
+                    <div class="text-[10px] text-right text-slate-400 mt-1 mr-4" id="previewPhoneTarget">-</div>
+                </div>
+            </div>
+
+            <!-- Panel Kontrol Broadcast -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex-grow flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                        <span class="bg-emerald-100 text-emerald-700 w-6 h-6 rounded-full flex items-center justify-center text-xs">5</span>
+                        Status & Kontrol Kirim
+                    </h2>
+                    <span id="progressBadge" class="hidden px-2 py-1 bg-emerald-50 text-emerald-700 rounded-full text-xs font-semibold">0 / 0 Kontak</span>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyDataState" class="text-center py-12 flex-grow flex flex-col items-center justify-center">
+                    <svg class="w-16 h-16 text-slate-200 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    <p class="text-slate-400 text-sm">Silakan unggah file CSV dan pilih kolom nomor telepon untuk memulai.</p>
+                </div>
+
+                <!-- Active Control Area (Hidden by default) -->
+                <div id="activeControlArea" class="hidden flex-grow flex flex-col gap-4">
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-slate-100 rounded-full h-2">
+                        <div id="progressBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+
+                    <!-- Mode Tab Menu -->
+                    <div class="flex border-b border-slate-100">
+                        <button onclick="switchMode('asisten')" id="tabModeAsisten" class="py-2 px-4 font-semibold text-sm border-b-2 border-emerald-500 text-emerald-600 transition focus:outline-none">
+                            Mode Asisten (Cepat & Direkomendasikan)
+                        </button>
+                        <button onclick="switchMode('tabel')" id="tabModeTabel" class="py-2 px-4 font-semibold text-sm border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition focus:outline-none">
+                            Daftar Tabel
+                        </button>
+                    </div>
+
+                    <!-- Content Mode Asisten -->
+                    <div id="containerModeAsisten" class="bg-slate-50 border border-slate-100 rounded-xl p-4 flex-grow flex flex-col justify-between gap-4">
+                        <div class="text-center py-4">
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Antrean Kontak Saat Ini</p>
+                            <h3 id="asistenNama" class="text-xl font-bold text-slate-800 mt-1">-</h3>
+                            <p id="asistenNomor" class="text-sm font-mono text-emerald-600">-</p>
+                        </div>
+                        
+                        <div class="flex gap-2 justify-center">
+                            <button onclick="prevContact()" id="btnAsistenPrev" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-sm font-semibold transition text-slate-700 flex items-center gap-1">
+                                ❮ Sebelumnya
+                            </button>
+                            <button onclick="skipCurrentContact()" id="btnAsistenSkip" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-semibold transition flex items-center gap-1">
+                                Lewati
+                            </button>
+                            <button onclick="sendAndNext()" id="btnKirimLanjut" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold shadow-md transition flex items-center gap-2">
+                                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                                <span>Kirim & Lanjut</span>
+                            </button>
+                        </div>
+                        
+                        <div class="text-center">
+                            <button onclick="resetBroadcast()" class="text-xs text-rose-500 hover:underline">Reset Progress Antrean</button>
+                        </div>
+                    </div>
+
+                    <!-- Content Mode Tabel -->
+                    <div id="containerModeTabel" class="hidden flex-grow overflow-hidden flex-col">
+                        <div class="overflow-x-auto max-h-72 border border-slate-100 rounded-xl">
+                            <table class="w-full text-sm text-left text-slate-500">
+                                <thead class="text-xs text-slate-700 uppercase bg-slate-50 border-b border-slate-100">
+                                    <tr>
+                                        <th scope="col" class="px-4 py-3">Nama/Detail</th>
+                                        <th scope="col" class="px-4 py-3">No. WhatsApp</th>
+                                        <th scope="col" class="px-4 py-3">Status</th>
+                                        <th scope="col" class="px-4 py-3 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableBody">
+                                    <!-- Rows filled via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 text-sm z-50 flex items-center gap-2">
+        <span id="toastMessage">Pesan Notifikasi</span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-100 border-t border-slate-200 text-center py-4 text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-6">
+            <p>&copy; 2026 WA Blast Client. No Server, Secure & Serverless.</p>
+        </div>
+    </footer>
+
+    <!-- JS Logic -->
+    <script>
+        // State Global
+        let csvHeaders = [];
+        let csvData = [];
+        let phoneColumn = '';
+        let currentContactIndex = 0;
+        let activeMode = 'asisten'; // 'asisten' atau 'tabel'
+
+        // DOM Elements
+        const dropzone = document.getElementById('dropzone');
+        const csvFileInput = document.getElementById('csvFileInput');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const mappingSection = document.getElementById('mappingSection');
+        const phoneColumnSelect = document.getElementById('phoneColumnSelect');
+        const dynamicTags = document.getElementById('dynamicTags');
+        const messageTemplate = document.getElementById('messageTemplate');
+        const charCounter = document.getElementById('charCounter');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewPhoneTarget = document.getElementById('previewPhoneTarget');
+        const emptyDataState = document.getElementById('emptyDataState');
+        const activeControlArea = document.getElementById('activeControlArea');
+        const progressBadge = document.getElementById('progressBadge');
+        const progressBar = document.getElementById('progressBar');
+        const countryCodeInput = document.getElementById('countryCodeInput');
+        const waPlatform = document.getElementById('waPlatform');
+        
+        // Mode Asisten DOMs
+        const containerModeAsisten = document.getElementById('containerModeAsisten');
+        const containerModeTabel = document.getElementById('containerModeTabel');
+        const tabModeAsisten = document.getElementById('tabModeAsisten');
+        const tabModeTabel = document.getElementById('tabModeTabel');
+        const asistenNama = document.getElementById('asistenNama');
+        const asistenNomor = document.getElementById('asistenNomor');
+
+        // Initial Setup
+        window.addEventListener('load', () => {
+            // Load state from localStorage if exists
+            const savedTemplate = localStorage.getItem('wa_blast_template');
+            if (savedTemplate) {
+                messageTemplate.value = savedTemplate;
+                updateCharCounter();
+            }
+        });
+
+        // Trigger file input click
+        dropzone.addEventListener('click', () => csvFileInput.click());
+
+        // Drag & Drop handlers
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('border-emerald-500', 'bg-emerald-50/50');
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('border-emerald-500', 'bg-emerald-50/50');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('border-emerald-500', 'bg-emerald-50/50');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                csvFileInput.files = files;
+                handleFileSelect();
+            }
+        });
+
+        csvFileInput.addEventListener('change', handleFileSelect);
+
+        // Process File Selection
+        function handleFileSelect() {
+            const file = csvFileInput.files[0];
+            if (!file) return;
+
+            uploadStatus.textContent = "Sedang membaca file...";
+
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    if (results.errors.length > 0) {
+                        showToast("Terjadi kesalahan membaca file CSV: " + results.errors[0].message);
+                        uploadStatus.textContent = "Gagal membaca file CSV";
+                        return;
+                    }
+
+                    csvHeaders = results.meta.fields;
+                    csvData = results.data.map((row, idx) => ({
+                        ...row,
+                        __id: idx,
+                        __status: 'pending' // pending, sent, skipped
+                    }));
+
+                    if (csvHeaders.length === 0 || csvData.length === 0) {
+                        showToast("File CSV kosong!");
+                        uploadStatus.textContent = "CSV tidak memiliki data";
+                        return;
+                    }
+
+                    uploadStatus.innerHTML = `<span class="text-emerald-600 font-semibold">Berhasil memuat ${csvData.length} baris!</span>`;
+                    showToast(`Telah terisi ${csvData.length} data kontak.`);
+
+                    // Show Mapping & Settings
+                    mappingSection.classList.remove('hidden');
+                    emptyDataState.classList.add('hidden');
+                    activeControlArea.classList.remove('hidden');
+                    progressBadge.classList.remove('hidden');
+
+                    // Set Select Options
+                    populateColumnSelects();
+                    // Set Dynamic Tags
+                    renderDynamicTags();
+                    
+                    // Default find column with name "phone", "nomor", "telp", "no", "whatsapp"
+                    autoSelectPhoneColumn();
+
+                    currentContactIndex = 0;
+                    updateUI();
+                }
+            });
+        }
+
+        // Render Dropdown selection
+        function populateColumnSelects() {
+            phoneColumnSelect.innerHTML = '';
+            csvHeaders.forEach(header => {
+                const opt = document.createElement('option');
+                opt.value = header;
+                opt.textContent = header;
+                phoneColumnSelect.appendChild(opt);
+            });
+            phoneColumn = phoneColumnSelect.value;
+        }
+
+        function autoSelectPhoneColumn() {
+            const possibleNames = ['phone', 'telp', 'nomor', 'no', 'whatsapp', 'wa', 'hp', 'telepon', 'contact'];
+            const found = csvHeaders.find(h => possibleNames.some(p => h.toLowerCase().includes(p)));
+            if (found) {
+                phoneColumnSelect.value = found;
+                phoneColumn = found;
+                showToast(`Kolom nomor otomatis disetel ke: ${found}`);
+            }
+            updateUI();
+        }
+
+        phoneColumnSelect.addEventListener('change', (e) => {
+            phoneColumn = e.target.value;
+            updateUI();
+        });
+
+        // Template logic & Dynamic tags
+        function renderDynamicTags() {
+            dynamicTags.innerHTML = '';
+            csvHeaders.forEach(header => {
+                const badge = document.createElement('button');
+                badge.className = "bg-emerald-50 text-emerald-700 px-2 py-1 rounded-md text-[11px] font-medium border border-emerald-100 hover:bg-emerald-100 transition focus:outline-none";
+                badge.textContent = `{${header}}`;
+                badge.onclick = () => insertTag(header);
+                dynamicTags.appendChild(badge);
+            });
+
+            // Quick Name button
+            const btnQuickNama = document.getElementById('btnQuickNama');
+            const hasNama = csvHeaders.some(h => h.toLowerCase().includes('nama') || h.toLowerCase().includes('name'));
+            if (hasNama) {
+                const nameHeader = csvHeaders.find(h => h.toLowerCase().includes('nama') || h.toLowerCase().includes('name'));
+                btnQuickNama.textContent = `+ Sisipkan {${nameHeader}}`;
+                btnQuickNama.onclick = () => insertTag(nameHeader);
+                btnQuickNama.classList.remove('hidden');
+            } else {
+                btnQuickNama.classList.add('hidden');
+            }
+        }
+
+        function insertTag(tagName) {
+            const startPos = messageTemplate.selectionStart;
+            const endPos = messageTemplate.selectionEnd;
+            const text = messageTemplate.value;
+            const insertStr = `{${tagName}}`;
+            
+            messageTemplate.value = text.substring(0, startPos) + insertStr + text.substring(endPos, text.length);
+            messageTemplate.focus();
+            messageTemplate.selectionStart = startPos + insertStr.length;
+            messageTemplate.selectionEnd = startPos + insertStr.length;
+            
+            updateCharCounter();
+            updateUI();
+            
+            // Save to localStorage
+            localStorage.setItem('wa_blast_template', messageTemplate.value);
+        }
+
+        messageTemplate.addEventListener('input', () => {
+            updateCharCounter();
+            updateUI();
+            localStorage.setItem('wa_blast_template', messageTemplate.value);
+        });
+
+        function updateCharCounter() {
+            charCounter.textContent = `${messageTemplate.value.length} Karakter`;
+        }
+
+        // Format Nomor Telepon agar kompatibel dengan WhatsApp Web/App
+        function formatPhoneNumber(num) {
+            if (!num) return '';
+            // Hanya sisakan angka
+            let cleaned = num.toString().replace(/\D/g, '');
+            
+            const defCode = countryCodeInput.value.trim().replace(/\D/g, '') || '62';
+            
+            // Jika diawali 0, ganti dengan kode negara
+            if (cleaned.startsWith('0')) {
+                cleaned = defCode + cleaned.substring(1);
+            }
+            
+            // Jika diawali kode negara langsung (misal 62) namun ada + di awal (sebelum direplace)
+            // akan tetap terformat benar karena replace(/\D/g, '') membuang tanda +
+            
+            // Jika nomor tidak diawali kode negara, kita tambahkan di depannya jika di luar format standard
+            if (!cleaned.startsWith(defCode) && cleaned.length > 0 && cleaned.length < 11) {
+                cleaned = defCode + cleaned;
+            }
+            
+            return cleaned;
+        }
+
+        // Generate personalized text
+        function compileTemplate(template, rowData) {
+            let compiled = template;
+            csvHeaders.forEach(header => {
+                const placeholder = new RegExp(`\\{${header}\\}`, 'g');
+                compiled = compiled.replace(placeholder, rowData[header] || '');
+            });
+            return compiled;
+        }
+
+        // Update UI View
+        function updateUI() {
+            if (csvData.length === 0) return;
+
+            // Update Progress Badge
+            const sentCount = csvData.filter(d => d.__status === 'sent').length;
+            progressBadge.textContent = `${sentCount} / ${csvData.length} Dikirim`;
+            
+            const pct = (sentCount / csvData.length) * 100;
+            progressBar.style.width = `${pct}%`;
+
+            // Update Preview berdasarkan baris aktif
+            const activeRow = csvData[currentContactIndex];
+            if (activeRow) {
+                const rawNum = activeRow[phoneColumn] || '-';
+                const formattedNum = formatPhoneNumber(rawNum);
+                const compiledMessage = compileTemplate(messageTemplate.value, activeRow);
+
+                previewContainer.textContent = compiledMessage || "(Draf template kosong)";
+                previewPhoneTarget.textContent = `Kirim ke: ${activeRow[csvHeaders[0]] || 'Tanpa Nama'} (${formattedNum})`;
+
+                // Update Asisten Mode View
+                asistenNama.textContent = activeRow[csvHeaders[0]] || activeRow[csvHeaders[1]] || 'Kontak Tanpa Nama';
+                asistenNomor.textContent = formattedNum ? `+${formattedNum}` : '(Nomor tidak valid)';
+            }
+
+            // Disable/Enable Asisten navigation
+            document.getElementById('btnAsistenPrev').disabled = currentContactIndex === 0;
+
+            // Render Table (Hanya diupdate jika tab tabel yang aktif demi efisiensi)
+            if (activeMode === 'tabel') {
+                renderTable();
+            }
+        }
+
+        // Switch Mode Menu
+        function switchMode(mode) {
+            activeMode = mode;
+            if (mode === 'asisten') {
+                tabModeAsisten.className = "py-2 px-4 font-semibold text-sm border-b-2 border-emerald-500 text-emerald-600 transition focus:outline-none";
+                tabModeTabel.className = "py-2 px-4 font-semibold text-sm border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition focus:outline-none";
+                containerModeAsisten.classList.remove('hidden');
+                containerModeAsisten.classList.add('flex');
+                containerModeTabel.classList.add('hidden');
+            } else {
+                tabModeTabel.className = "py-2 px-4 font-semibold text-sm border-b-2 border-emerald-500 text-emerald-600 transition focus:outline-none";
+                tabModeAsisten.className = "py-2 px-4 font-semibold text-sm border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition focus:outline-none";
+                containerModeTabel.classList.remove('hidden');
+                containerModeTabel.classList.add('flex');
+                containerModeAsisten.classList.add('hidden');
+                renderTable();
+            }
+        }
+
+        // Render Table Body
+        function renderTable() {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+
+            csvData.forEach((row, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = `border-b border-slate-100 hover:bg-slate-50 transition ${idx === currentContactIndex ? 'bg-emerald-50/40' : ''}`;
+
+                // Status Badge styling
+                let statusBadge = '';
+                if (row.__status === 'pending') {
+                    statusBadge = '<span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[11px] rounded-full font-medium">Sisa</span>';
+                } else if (row.__status === 'sent') {
+                    statusBadge = '<span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[11px] rounded-full font-medium flex items-center gap-0.5 w-max">✓ Dikirim</span>';
+                } else if (row.__status === 'skipped') {
+                    statusBadge = '<span class="px-2 py-0.5 bg-amber-50 text-amber-700 text-[11px] rounded-full font-medium w-max">⚠ Dilewati</span>';
+                }
+
+                const rawNum = row[phoneColumn] || '';
+                const formattedNum = formatPhoneNumber(rawNum);
+
+                tr.innerHTML = `
+                    <td class="px-4 py-3 font-medium text-slate-800">
+                        ${row[csvHeaders[0]] || '-'}
+                        <div class="text-[10px] text-slate-400 font-normal">${row[csvHeaders[1]] ? csvHeaders[1] + ': ' + row[csvHeaders[1]] : ''}</div>
+                    </td>
+                    <td class="px-4 py-3 font-mono text-xs">${formattedNum || '<span class="text-rose-400">Error</span>'}</td>
+                    <td class="px-4 py-3">${statusBadge}</td>
+                    <td class="px-4 py-3 text-right">
+                        <button onclick="sendSingle(${idx})" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded transition">
+                            Kirim
+                        </button>
+                    </td>
+                `;
+
+                // Let user select active row by clicking on the row
+                tr.addEventListener('click', (e) => {
+                    if (e.target.tagName !== 'BUTTON') {
+                        currentContactIndex = idx;
+                        updateUI();
+                    }
+                });
+
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // Action Broadcast Handlers
+        function getWALink(phone, message) {
+            let finalMessage = message;
+            
+            // Keamanan Anti-Spam: Tambahkan ID Unik agar pesan tidak 100% sama (menghindari filter Meta)
+            const useUniqueId = document.getElementById('antiBanUniqueId').checked;
+            if (useUniqueId) {
+                const uniqueStr = Math.random().toString(36).substring(2, 8).toUpperCase();
+                finalMessage += `\n\n_~ref:${uniqueStr}_`;
+            }
+
+            const baseUrl = waPlatform.value === 'api' ? 'https://api.whatsapp.com/send' : 'https://wa.me';
+            return `${baseUrl}?phone=${phone}&text=${encodeURIComponent(finalMessage)}`;
+        }
+
+        // Keamanan Anti-Spam: Beri jeda klik agar aktivitas tampak natural (seperti manusia)
+        function applyCooldown() {
+            const btn = document.getElementById('btnKirimLanjut');
+            const btnSkip = document.getElementById('btnAsistenSkip');
+            const btnSpan = btn.querySelector('span');
+            
+            btn.disabled = true;
+            btnSkip.disabled = true;
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+            
+            let timeLeft = 4; // 4 detik jeda keamanan
+            btnSpan.textContent = `Jeda Keamanan (${timeLeft}s)...`;
+            
+            const timer = setInterval(() => {
+                timeLeft--;
+                if(timeLeft <= 0) {
+                    clearInterval(timer);
+                    btn.disabled = false;
+                    btnSkip.disabled = false;
+                    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    btnSpan.textContent = "Kirim & Lanjut";
+                } else {
+                    btnSpan.textContent = `Jeda Keamanan (${timeLeft}s)...`;
+                }
+            }, 1000);
+        }
+
+        function sendSingle(idx) {
+            const contact = csvData[idx];
+            if (!contact) return;
+
+            const phone = formatPhoneNumber(contact[phoneColumn]);
+            if (!phone) {
+                showToast(`Nomor telepon baris ${idx + 1} tidak valid.`);
+                return;
+            }
+
+            const message = compileTemplate(messageTemplate.value, contact);
+            const waUrl = getWALink(phone, message);
+
+            // Set Status ke Sent
+            csvData[idx].__status = 'sent';
+            
+            // Buka di Tab Baru
+            window.open(waUrl, '_blank');
+            
+            showToast(`Membuka chat untuk: ${contact[csvHeaders[0]] || phone}`);
+            updateUI();
+        }
+
+        function sendAndNext() {
+            if (currentContactIndex >= csvData.length) {
+                showToast("Semua antrean broadcast telah diproses!");
+                return;
+            }
+
+            const current = csvData[currentContactIndex];
+            const phone = formatPhoneNumber(current[phoneColumn]);
+            const message = compileTemplate(messageTemplate.value, current);
+
+            if (!phone) {
+                showToast(`Melewati ${current[csvHeaders[0]] || 'Kontak'} karena nomor tidak valid.`);
+                csvData[currentContactIndex].__status = 'skipped';
+                advanceNext();
+                return;
+            }
+
+            const waUrl = getWALink(phone, message);
+            csvData[currentContactIndex].__status = 'sent';
+            
+            // Buka WhatsApp di tab baru
+            window.open(waUrl, '_blank');
+            
+            advanceNext();
+            applyCooldown(); // Aktifkan jeda keamanan setelah mengklik kirim
+        }
+
+        function advanceNext() {
+            if (currentContactIndex < csvData.length - 1) {
+                currentContactIndex++;
+                updateUI();
+            } else {
+                updateUI();
+                showToast("Anda telah mencapai akhir daftar antrean.");
+            }
+        }
+
+        function prevContact() {
+            if (currentContactIndex > 0) {
+                currentContactIndex--;
+                updateUI();
+            }
+        }
+
+        function skipCurrentContact() {
+            csvData[currentContactIndex].__status = 'skipped';
+            showToast(`Kontak ${csvData[currentContactIndex][csvHeaders[0]] || 'saat ini'} dilewati.`);
+            advanceNext();
+        }
+
+        function resetBroadcast() {
+            csvData.forEach(row => row.__status = 'pending');
+            currentContactIndex = 0;
+            updateUI();
+            showToast("Progress broadcast di-reset ke awal.");
+        }
+
+        // Custom Toast System (Aman di dalam iframe)
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            
+            toastMsg.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Template CSV Download
+        function downloadSampleCSV() {
+            // Hanya menyertakan Nama dan WhatsApp. Pesan diketik di aplikasi.
+            const headers = ["Nama", "WhatsApp"];
+            const rows = [
+                ["Ahmad Fauzi", "081234567890"],
+                ["Siti Aminah", "628998877665"],
+                ["Budi Santoso", "08567890123"]
+            ];
+            
+            let csvContent = "data:text/csv;charset=utf-8," 
+                + headers.join(",") + "\n"
+                + rows.map(e => e.join(",")).join("\n");
+                
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "database_kontak_contoh.csv");
+            document.body.appendChild(link); // Required for FF
+            
+            link.click();
+            document.body.removeChild(link);
+            showToast("Contoh template CSV diunduh!");
+        }
+    </script>
+</body>
+</html>
